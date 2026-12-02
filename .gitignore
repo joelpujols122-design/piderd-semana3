@@ -24,4 +24,7 @@ android/.gradle/
 android/local.properties
 android/app/build/
 android/build/
+server/data/
+server/.test-data/
+.npm-cache/
 .DS_Store

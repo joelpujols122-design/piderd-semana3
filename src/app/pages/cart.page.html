@@ -5,6 +5,7 @@
     </ion-buttons>
     <ion-title>Carrito y pedido</ion-title>
   </ion-toolbar>
+  <app-connectivity-banner />
 </ion-header>
 
 <ion-content>
@@ -34,11 +35,34 @@
       <div class="confirmation-banner" role="status" data-testid="order-confirmation">
         <ion-icon name="checkmark-circle-outline" aria-hidden="true" />
         <div>
-          <strong>¡Pedido confirmado!</strong>
-          <span>Demostración completada. No se realizó ningún cobro.</span>
+          <strong>{{ currentSavedOrder()?.status === 'synced' ? 'Pedido sincronizado' : 'Pedido guardado en este dispositivo' }}</strong>
+          <span>{{ currentSavedOrder()?.status === 'synced' ? 'El servidor de la práctica confirmó la recepción.' : 'Se enviará al recuperar la conexión. Puedes cerrar y volver a abrir la app.' }}</span>
         </div>
         <ion-button fill="clear" (click)="order.clear()">Nuevo pedido</ion-button>
       </div>
+    }
+
+    @if (saved.orders().length) {
+      <ion-card class="saved-orders" data-testid="saved-orders">
+        <ion-card-content>
+          <div class="section-heading"><h2>Mis pedidos guardados</h2><span>{{ saved.pendingCount() }} pendientes</span></div>
+          @for (record of saved.orders().slice(0, 5); track record.id) {
+            <div class="saved-order" [attr.data-testid]="'saved-order-' + record.id">
+              <div><strong>{{ record.restaurantName }}</strong><time [attr.datetime]="record.createdAt">{{ when(record.createdAt) }}</time>
+                <p>@for (line of record.lines; track line.product.id) { <span>{{ line.quantity }} × {{ line.product.name }}. </span> }</p>
+              </div>
+              <div class="saved-order-state"><strong>{{ money(record.totals.total) }}</strong>
+                <span [class.is-synced]="record.status === 'synced'" data-testid="saved-order-status">{{ record.status === 'synced' ? 'Sincronizado' : 'Guardado local · Pendiente' }}</span>
+              </div>
+            </div>
+          }
+          @if (saved.lastSync()) { <p class="sync-result" data-testid="last-sync">Última sincronización: {{ when(saved.lastSync()!) }}</p> }
+          @if (saved.error()) { <p class="sync-error" role="status" data-testid="sync-error">{{ saved.error() }} Tus pedidos pendientes se conservan.</p> }
+          @if (saved.pendingCount() && network.connected() === true) {
+            <ion-button fill="outline" (click)="saved.sync()" [disabled]="saved.syncing()" data-testid="retry-sync">{{ saved.syncing() ? 'Sincronizando…' : 'Reintentar sincronización' }}</ion-button>
+          }
+        </ion-card-content>
+      </ion-card>
     }
 
     <div class="cart-grid" [class.empty-cart-grid]="!order.count()">
@@ -169,17 +193,25 @@
             <ion-button
               expand="block"
               (click)="confirm()"
-              [disabled]="!order.count() || busy() || order.confirmed()"
+              [disabled]="!order.count() || busy() || order.confirmed() || !saved.ready()"
               data-testid="confirm-order"
             >
-              <ion-icon name="checkmark-outline" slot="start" />{{ order.confirmed() ? 'Pedido confirmado' : 'Confirmar pedido' }}
+              <ion-icon name="checkmark-outline" slot="start" />{{ busy() ? 'Guardando…' : order.confirmed() ? 'Pedido guardado' : network.connected() === false ? 'Guardar pedido sin conexión' : 'Guardar pedido' }}
             </ion-button>
-            <p class="order-note">Pedido de demostración. No genera cobros ni envíos.</p>
+            <p class="order-note">Pedido de demostración. No genera cobros ni envíos. Se guarda primero en tu dispositivo.</p>
+            @if (!saved.ready() && saved.error()) { <p role="alert" class="field-error">{{ saved.error() }}</p> }
           </ion-card-content>
         </ion-card>
         <ion-button routerLink="/menu" fill="clear" expand="block" data-testid="continue-shopping">
           Seguir eligiendo<ion-icon name="arrow-forward-outline" slot="end" />
         </ion-button>
+        <details class="demo-server">
+          <summary>Servidor de la práctica</summary>
+          <p>En un teléfono físico, usa la dirección del equipo que ejecuta el servidor. Ambos deben estar en la misma red WiFi.</p>
+          <ion-input label="Dirección del servidor" labelPlacement="stacked" fill="outline" [value]="endpointDraft() || saved.apiUrl()" (ionInput)="endpointDraft.set($any($event.target).value || '')" data-testid="server-url" />
+          <ion-button fill="outline" expand="block" (click)="changeServer()" data-testid="save-server">Guardar dirección</ion-button>
+          @if (endpointMessage()) { <p role="status">{{ endpointMessage() }}</p> }
+        </details>
       </aside>
     </div>
   </main>

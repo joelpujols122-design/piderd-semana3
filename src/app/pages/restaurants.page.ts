@@ -1,3 +1,4 @@
+import { ConnectivityBannerComponent } from "../components/connectivity-banner.component";
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { IonRouterLink, IonHeader, IonToolbar, IonButtons, IonMenuButton, IonTitle, IonButton, IonIcon, IonContent, IonRefresher, IonRefresherContent, IonCard, IonCardContent, IonList, IonSearchbar, IonSelect, IonSelectOption, IonFab, IonFabButton, AlertController, ToastController } from '@ionic/angular';
@@ -6,7 +7,7 @@ import { Restaurant } from '../core/catalog';
 
 @Component({
   selector: 'app-restaurants', standalone: true,
-  imports: [IonRouterLink, RouterLink, IonHeader, IonToolbar, IonButtons, IonMenuButton, IonTitle, IonButton, IonIcon, IonContent, IonRefresher, IonRefresherContent, IonCard, IonCardContent, IonList, IonSearchbar, IonSelect, IonSelectOption, IonFab, IonFabButton],
+  imports: [ConnectivityBannerComponent, IonRouterLink, RouterLink, IonHeader, IonToolbar, IonButtons, IonMenuButton, IonTitle, IonButton, IonIcon, IonContent, IonRefresher, IonRefresherContent, IonCard, IonCardContent, IonList, IonSearchbar, IonSelect, IonSelectOption, IonFab, IonFabButton],
   templateUrl: './restaurants.page.html',
 })
 export class RestaurantsPage {

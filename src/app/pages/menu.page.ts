@@ -1,3 +1,4 @@
+import { ConnectivityBannerComponent } from "../components/connectivity-banner.component";
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonRouterLink, IonHeader, IonToolbar, IonButtons, IonMenuButton, IonTitle, IonButton, IonIcon, IonContent, IonCard, IonCardContent, IonList, IonFab, IonFabButton, ActionSheetController, AlertController, ToastController } from '@ionic/angular';
@@ -9,7 +10,7 @@ import { PinchZoomDirective } from '../gestures/pinch-zoom.directive';
 
 @Component({
   selector: 'app-food-menu', standalone: true,
-  imports: [IonRouterLink, RouterLink, IonHeader, IonToolbar, IonButtons, IonMenuButton, IonTitle, IonButton, IonIcon, IonContent, IonCard, IonCardContent, IonList, IonFab, IonFabButton, LongPressDirective, PinchZoomDirective],
+  imports: [ConnectivityBannerComponent, IonRouterLink, RouterLink, IonHeader, IonToolbar, IonButtons, IonMenuButton, IonTitle, IonButton, IonIcon, IonContent, IonCard, IonCardContent, IonList, IonFab, IonFabButton, LongPressDirective, PinchZoomDirective],
   templateUrl: './menu.page.html',
 })
 export class MenuPage {
