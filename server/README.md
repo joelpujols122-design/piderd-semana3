@@ -3,7 +3,7 @@
 Ejecutar desde la carpeta del proyecto:
 
 ```sh
-node server/orders-server.mjs
+npm run server
 ```
 
 Usa Node.js y sus módulos incluidos; no necesita otra instalación. Escucha en
@@ -17,12 +17,13 @@ Para repetir un envío se usa el mismo ID. El servidor devuelve la confirmación
 anterior y no crea otra copia. Solo confirma después de guardar el archivo.
 
 El emulador Android llega al equipo mediante `http://10.0.2.2:4404/api/pedidos`.
-Para probar desde un teléfono por WiFi, se puede iniciar con `HOST=0.0.0.0` y
-configurar en la app la IP local del equipo. Usar datos ficticios durante la práctica.
+Para probar desde un teléfono por WiFi, ejecutar `npm run server:lan` y
+configurar en la app la IP local del equipo. Ambos deben compartir la red WiFi.
+Usar datos ficticios durante la práctica.
 El servidor es una demostración local; no envía pedidos a restaurantes ni procesa pagos.
 
 Pruebas del servidor:
 
 ```sh
-node --test server/orders-server.test.mjs
+npm run test:server
 ```
