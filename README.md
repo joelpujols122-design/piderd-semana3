@@ -20,7 +20,7 @@ Se guardan los pedidos que el usuario confirma con **Guardar pedido**. El carrit
 
 ## Ejecutar en el equipo
 
-Requiere una versión de Node.js compatible con el proyecto: 22.22.3 o superior de la rama 22, 24.15 o superior de la rama 24, o 26 o superior. Se recomienda Node.js 24 LTS.
+Requiere una versión de Node.js compatible con el proyecto: 22.22.3 o superior de la rama 22, 24.15 o superior de la rama 24, o 26 o superior.
 
 Desde la carpeta del proyecto:
 
