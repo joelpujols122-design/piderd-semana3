@@ -4,7 +4,7 @@ const config: CapacitorConfig = {
   appId: 'com.piderd.app',
   appName: 'PideRD',
   webDir: 'www',
-  // El APK de práctica se comunica con el servidor local de demostración.
+  // HTTP para el servidor local de la práctica.
   server: { androidScheme: 'http' },
 };
 export default config;

@@ -47,7 +47,7 @@ export class OfflineOrdersService {
     effect(() => {
       if (this.ready() && this.network.connected() === true) this.requestSync();
     });
-    // También se vuelve a intentar si el servidor arranca después de la app.
+    // Reintenta si el servidor se enciende después.
     const retry = setInterval(() => {
       if (this.pendingCount() && this.network.connected() === true) this.requestSync();
     }, 15_000);
@@ -81,7 +81,7 @@ export class OfflineOrdersService {
     const id = typeof crypto.randomUUID === 'function'
       ? crypto.randomUUID() : `piderd-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     try {
-      // Incluso con red, el pedido se guarda primero en el dispositivo.
+      // Guarda el pedido en el teléfono antes de enviarlo.
       const saved = await this.queue.enqueue(input, id, new Date().toISOString());
       this.error.set(null);
       if (this.network.connected() === true) this.requestSync();

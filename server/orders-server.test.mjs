@@ -27,7 +27,7 @@ async function fixture(run) {
       restart: async () => { await close(); server = await createOrdersServer({ dataFile }); base = await start(); } });
   } finally {
     await close();
-    // Carpeta temporal específica de esta prueba, nunca datos reales de la app.
+    // Elimina solo la carpeta temporal de esta prueba.
     assert.equal(path.dirname(folder), os.tmpdir());
     assert.ok(path.basename(folder).startsWith('piderd-server-'));
     await rm(folder, { recursive: true, force: true });

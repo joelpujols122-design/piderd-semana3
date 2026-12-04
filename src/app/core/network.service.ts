@@ -19,7 +19,7 @@ export class NetworkService {
   constructor() {
     this.destroyRef.onDestroy(() => {
       this.destroyed = true;
-      // Solo se elimina este listener; otros servicios pueden usar Network.
+      // Retira solo la suscripción de este servicio.
       void this.listener?.remove().catch(() => {});
     });
   }
@@ -46,7 +46,7 @@ export class NetworkService {
       this.listener = listener;
       const revision = this.revision;
       const initial = await Network.getStatus();
-      // Una lectura inicial tardía no debe reemplazar un cambio más reciente.
+      // Conserva los cambios recibidos durante la consulta inicial.
       if (revision === this.revision) this.update(initial);
     } catch {
       if (!this.destroyed) this.zone.run(() => this.error.set('No se pudo comprobar el estado de la red.'));

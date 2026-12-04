@@ -42,7 +42,7 @@ export class QueueRepository {
   }
 
   private async load(): Promise<void> {
-    // create() debe terminar antes de leer o escribir en Ionic Storage.
+    // Abre Ionic Storage antes de leer los pedidos.
     await this.storage.create();
     const saved = await this.storage.get(STORAGE_KEY);
     if (saved !== null && saved !== undefined) {
@@ -68,7 +68,7 @@ export class QueueRepository {
       await this.init();
       const next = copy(this.state);
       const result = change(next);
-      // La pantalla solo recibe el cambio después de la escritura duradera.
+      // Actualiza la pantalla después del guardado.
       await this.storage.set(STORAGE_KEY, next);
       this.state = next;
       this.changed(copy(next));
@@ -98,7 +98,7 @@ export class QueueRepository {
       order.status = 'synced';
       order.syncedAt = receipt.receivedAt;
       order.serverId = receipt.serverId;
-      // Se conserva el historial para comprobar la sincronización en pantalla.
+      // Conserva el pedido sincronizado en el historial.
       return order;
     });
   }
@@ -146,7 +146,7 @@ export class QueueSynchronizer {
     this.callbacks.busy(true);
     try {
       while (this.canSend()) {
-        // Se consulta de nuevo: puede haberse guardado otro pedido durante el envío.
+        // Incluye pedidos añadidos durante el envío.
         const next = (await this.queue.snapshot()).orders.find(order => order.status === 'pending');
         if (!next || !this.canSend()) break;
         const receipt = await this.send(next);

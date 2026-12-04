@@ -36,8 +36,7 @@ export class LongPressDirective implements AfterViewInit, OnDestroy {
     }, true);
     this.gesture.enable(true);
   }
-  // Conserva el punto inicial para cancelar la pulsación si el dedo se desplaza.
-  // Ionic puede agrupar movimientos y reiniciar la distancia al capturar el gesto.
+  // Mide desde el punto inicial: Ionic puede reiniciar la distancia del gesto.
   @HostListener('pointerdown', ['$event']) onPointerDown(event: PointerEvent): void {
     if (!event.isPrimary) { this.abort(); return; }
     if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -56,7 +55,7 @@ export class LongPressDirective implements AfterViewInit, OnDestroy {
   @HostListener('touchcancel')
   @HostListener('window:blur') onContactEnd(): void { this.finish(); }
   @HostListener('touchend', ['$event']) onTouchEnd(event: TouchEvent): void {
-    // Evita que al soltar el dedo se toque una opción o el fondo del menú recién abierto.
+    // Evita toques involuntarios al soltar el dedo sobre el menú.
     if (this.longPressTriggered && event.cancelable) {
       event.preventDefault();
     }
@@ -66,7 +65,7 @@ export class LongPressDirective implements AfterViewInit, OnDestroy {
   @HostListener('document:visibilitychange') onVisibilityChange(): void { if (document.hidden) this.finish(); }
   @HostListener('contextmenu', ['$event']) onContextMenu(event: Event): void { event.preventDefault(); }
   private startContact(point: { clientX: number; clientY: number }): void {
-    // Un toque también puede emitir pointerdown; la misma pulsación se inicia una sola vez.
+    // Evita iniciar dos veces la misma pulsación por eventos touch y pointer.
     if (this.active) return;
     this.clearTimer();
     this.origin = { clientX: point.clientX, clientY: point.clientY };
