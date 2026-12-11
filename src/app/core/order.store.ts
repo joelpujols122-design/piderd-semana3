@@ -10,6 +10,7 @@ export class OrderStore {
   readonly deliveryMode = signal<DeliveryMode>('delivery');
   readonly address = signal('');
   readonly confirmed = signal(false);
+  readonly revision = signal(0);
   readonly count = computed(() => this.lines().reduce((sum, line) => sum + line.quantity, 0));
   readonly totals = computed(() => orderTotals(this.lines(), this.deliveryMode()));
   readonly lastReviewed = signal<string | null>(null);
@@ -22,6 +23,7 @@ export class OrderStore {
   }
 
   add(product: Product): void {
+    this.revision.update(value => value + 1);
     this.confirmed.set(false);
     this.lines.update(lines => {
       const found = lines.find(line => line.product.id === product.id);
@@ -41,6 +43,7 @@ export class OrderStore {
   }
 
   setQuantity(id: string, quantity: number): void {
+    this.revision.update(value => value + 1);
     this.confirmed.set(false);
     const value = normalizedQuantity(quantity);
 
@@ -64,6 +67,7 @@ export class OrderStore {
   }
 
   setMode(mode: DeliveryMode): void {
+    if (mode !== this.deliveryMode()) this.revision.update(value => value + 1);
     this.deliveryMode.set(mode);
     this.confirmed.set(false);
   }
@@ -74,6 +78,7 @@ export class OrderStore {
   }
 
   clear(): void {
+    this.revision.update(value => value + 1);
     this.lines.set([]);
     this.confirmed.set(false);
   }

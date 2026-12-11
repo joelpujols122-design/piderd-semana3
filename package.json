@@ -1,10 +1,10 @@
 {
   "name": "piderd-ionic",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
-  "description": "PideRD - Conectividad y pedidos sin conexión, Semana 4",
+  "description": "PideRD - Intercambio de pedidos por Bluetooth, Unidad V",
   "scripts": {
-    "start": "ng serve --host 127.0.0.1 --port 8104 --proxy-config proxy.conf.json",
+    "start": "ng serve --host 127.0.0.1 --port 8105 --proxy-config proxy.conf.json",
     "build": "ng build",
     "test": "vitest run src --pool=threads",
     "android:sync": "npm run build && cap sync android",

@@ -1,0 +1,115 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
+    <ion-title>Compartir pedido</ion-title>
+  </ion-toolbar>
+</ion-header>
+<ion-content>
+  <main class="page-shell share-shell">
+    <header class="page-heading">
+      <span class="eyebrow">DE UN TELÉFONO A OTRO</span>
+      <h1>Comparte tu elección.</h1>
+      <p>Envía el resumen del carrito por Bluetooth. El otro teléfono lo guarda para consultarlo.</p>
+    </header>
+
+    <ion-card class="pairing-help">
+      <ion-card-content>
+        <ion-icon name="bluetooth-outline" aria-hidden="true" />
+        <div>
+          <h2>Primero, vinculen los teléfonos</h2>
+          <p>Instalen PideRD en ambos Android y vincúlenlos en sus ajustes de Bluetooth. Mantengan la app abierta durante el intercambio.</p>
+          <ion-button fill="clear" size="small" (click)="bluetooth.openSettings()" [disabled]="!bluetooth.android || bluetooth.busy()" data-testid="bluetooth-settings">Ajustes de Bluetooth<ion-icon name="open-outline" slot="end" /></ion-button>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+    @if (!bluetooth.android) {
+      <p class="platform-note" data-testid="android-required">La vista del navegador permite revisar el diseño. Para conectar los teléfonos, abre la aplicación instalada en Android.</p>
+    }
+
+    <ion-segment [value]="mode()" (ionChange)="mode.set($any($event.detail.value))" [disabled]="bluetooth.busy()" aria-label="Forma de compartir">
+      <ion-segment-button value="send" data-testid="mode-send"><ion-label>Enviar</ion-label></ion-segment-button>
+      <ion-segment-button value="receive" data-testid="mode-receive"><ion-label>Recibir</ion-label></ion-segment-button>
+    </ion-segment>
+
+    <div class="transfer-status" role="status" aria-live="polite" [class.has-error]="bluetooth.state() === 'error'" [class.is-success]="bluetooth.state() === 'sent' || bluetooth.state() === 'received'" data-testid="bluetooth-status">
+      <ion-icon [name]="bluetooth.state() === 'error' ? 'alert-circle-outline' : bluetooth.busy() ? 'sync-outline' : bluetooth.state() === 'sent' || bluetooth.state() === 'received' ? 'checkmark-circle-outline' : 'bluetooth-outline'" aria-hidden="true" />
+      <span>{{ bluetooth.message() }}</span>
+    </div>
+    @if (bluetooth.busy()) {
+      <ion-button fill="outline" (click)="bluetooth.cancel()" data-testid="cancel-transfer">Cancelar</ion-button>
+    }
+
+    @if (mode() === 'send') {
+      <section aria-label="Enviar el resumen del carrito" class="transfer-panel">
+        <ion-card>
+          <ion-card-content>
+            <span class="eyebrow">1 · REVISA TU RESUMEN</span>
+            <h2>{{ order.count() ? order.selectedRestaurant().name : 'El carrito está vacío' }}</h2>
+            @if (order.count()) {
+              <ul class="shared-items">
+                @for (line of order.lines(); track line.product.id) {
+                  <li><span>{{ line.quantity }} × {{ line.product.name }}</span><strong>{{ money(line.product.price * line.quantity) }}</strong></li>
+                }
+              </ul>
+              <p>{{ order.deliveryMode() === 'delivery' ? 'Delivery' : 'Recoger en el local' }} · {{ money(order.totals().delivery) }}</p>
+              <div class="shared-total"><span>Total</span><strong>{{ money(order.totals().total) }}</strong></div>
+            } @else {
+              <p>Agrega al menos un producto antes de compartir.</p>
+            }
+            <ion-button routerLink="/carrito" fill="clear" size="small">Revisar carrito<ion-icon name="arrow-forward-outline" slot="end" /></ion-button>
+          </ion-card-content>
+        </ion-card>
+        <ion-card>
+          <ion-card-content>
+            <span class="eyebrow">2 · ELIGE EL OTRO TELÉFONO</span>
+            <h2>¿A quién se lo enviamos?</h2>
+            <p>En el otro Android, entra a Compartir pedido → Recibir y pulsa “Recibir un pedido”. Después, actualiza esta lista.</p>
+            <ion-button fill="outline" expand="block" (click)="refresh()" [disabled]="!bluetooth.android || bluetooth.busy()" data-testid="refresh-paired">Actualizar lista<ion-icon name="refresh-outline" slot="end" /></ion-button>
+            <ion-select label="Teléfono vinculado" labelPlacement="stacked" placeholder="Selecciona el receptor" interface="action-sheet" [value]="selectedAddress()" (ionChange)="selectedAddress.set($event.detail.value)" [disabled]="!bluetooth.android || bluetooth.busy() || !bluetooth.devices().length" data-testid="paired-device">
+              @for (device of bluetooth.devices(); track device.address) {
+                <ion-select-option [value]="device.address">{{ device.name }} · {{ device.address.slice(-5) }}</ion-select-option>
+              }
+            </ion-select>
+            <ion-button expand="block" (click)="bluetooth.send(selectedAddress())" [disabled]="!bluetooth.android || bluetooth.busy() || !order.count() || !selectedAddress()" data-testid="send-order"><ion-icon name="send-outline" slot="start" />Enviar pedido</ion-button>
+            <p class="privacy-note">Se comparte el resumen y el total. Tu dirección de entrega no se envía.</p>
+          </ion-card-content>
+        </ion-card>
+      </section>
+    } @else {
+      <section aria-label="Recibir pedidos" class="transfer-panel receive-panel">
+        <ion-card>
+          <ion-card-content>
+            <span class="eyebrow">ESPERA EL ENVÍO</span>
+            <h2>Recibe el resumen aquí.</h2>
+            <p>Pulsa el botón y deja esta pantalla abierta. El otro teléfono tendrá dos minutos para iniciar el envío.</p>
+            <ion-button expand="block" (click)="bluetooth.receive()" [disabled]="!bluetooth.android || bluetooth.busy() || !bluetooth.ready()" data-testid="receive-order"><ion-icon name="download-outline" slot="start" />Recibir un pedido</ion-button>
+            <p class="privacy-note">Solo se confirma la recepción cuando el pedido queda guardado.</p>
+          </ion-card-content>
+        </ion-card>
+        <section class="received-history" aria-label="Pedidos recibidos">
+          <div class="section-heading"><h2>Pedidos recibidos</h2><span>{{ bluetooth.received().length }} guardados</span></div>
+          @if (bluetooth.inboxError()) { <p class="field-error" role="alert">{{ bluetooth.inboxError() }}</p> }
+          @else if (!bluetooth.received().length) { <p class="empty-history">Todavía no has recibido un pedido. Los resúmenes aparecerán aquí y podrás verlos al volver a abrir la app.</p> }
+          @for (entry of bluetooth.received(); track entry.order.id) {
+            <ion-card data-testid="received-order">
+              <ion-card-content>
+                <span class="received-badge"><ion-icon name="checkmark-circle-outline" /> Guardado en este teléfono</span>
+                <h3>{{ entry.order.restaurant.name }}</h3>
+                <p class="received-from">De {{ entry.peerName }} · {{ when(entry.receivedAt) }}</p>
+                <ul class="shared-items">
+                  @for (item of entry.order.items; track item.id) {
+                    <li><span>{{ item.quantity }} × {{ item.name }}</span><strong>{{ money(item.unitPrice * item.quantity) }}</strong></li>
+                  }
+                </ul>
+                <p>{{ entry.order.deliveryMode === 'delivery' ? 'Delivery' : 'Recoger en el local' }} · {{ money(entry.order.totals.delivery) }}</p>
+                <div class="shared-total"><span>Total</span><strong>{{ money(entry.order.totals.total) }}</strong></div>
+              </ion-card-content>
+            </ion-card>
+          }
+        </section>
+      </section>
+    }
+    <p class="transfer-footnote">Este intercambio no necesita Internet ni el servidor de la práctica. Compartir el resumen no realiza cobros ni confirma un pedido con el restaurante.</p>
+  </main>
+</ion-content>

@@ -205,6 +205,9 @@
         <ion-button routerLink="/menu" fill="clear" expand="block" data-testid="continue-shopping">
           Seguir eligiendo<ion-icon name="arrow-forward-outline" slot="end" />
         </ion-button>
+        <ion-button routerLink="/compartir" fill="outline" expand="block" data-testid="share-cart" [disabled]="!order.count()">
+          <ion-icon name="bluetooth-outline" slot="start" />Compartir por Bluetooth
+        </ion-button>
         <details class="demo-server">
           <summary>Servidor de la práctica</summary>
           <p>En un teléfono físico, usa la dirección del equipo que ejecuta el servidor. Ambos deben estar en la misma red WiFi.</p>
