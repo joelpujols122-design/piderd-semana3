@@ -60,7 +60,7 @@ export function parseSharedOrder(input: unknown): SharedOrder {
 }
 
 export function createSharedOrder(restaurant: Restaurant, lines: readonly CartLine[], mode: DeliveryMode,
-  id = crypto.randomUUID(), createdAt = new Date().toISOString()): SharedOrder {
+  id: string = crypto.randomUUID(), createdAt = new Date().toISOString()): SharedOrder {
   return parseSharedOrder({ version: 1, id, createdAt,
     restaurant: { id: restaurant.id, name: restaurant.name },
     items: lines.map(line => ({ id: line.product.id, name: line.product.name,

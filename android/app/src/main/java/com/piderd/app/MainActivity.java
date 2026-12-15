@@ -7,6 +7,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(PideRDBluetoothPlugin.class);
+        registerPlugin(PideRDLocationSettingsPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

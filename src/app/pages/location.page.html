@@ -1,0 +1,130 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-menu-button /></ion-buttons>
+    <ion-title>Ubicación y entrega</ion-title>
+  </ion-toolbar>
+</ion-header>
+<ion-content>
+  <main class="page-shell location-shell">
+    <header class="page-heading">
+      <span class="eyebrow">CERCA DE TU PEDIDO</span>
+      <h1>Tu ubicación, al momento.</h1>
+      <p>Consulta dónde estás y comprueba la distancia a un punto de recogida.</p>
+    </header>
+
+    <ion-card class="gps-controls">
+      <ion-card-content>
+        <div class="gps-heading"><ion-icon name="navigate-outline" aria-hidden="true" /><h2>Ubicación del teléfono</h2></div>
+        <p>Permite el acceso a tu ubicación. Para una lectura más precisa, usa un lugar despejado.</p>
+        <div class="gps-actions">
+          <ion-button (click)="location.locate()" [disabled]="location.busy() || location.watching()" data-testid="get-location"><ion-icon name="locate-outline" slot="start" />{{ location.busy() ? 'Buscando ubicación…' : 'Obtener ubicación' }}</ion-button>
+          @if (!location.watching()) {
+            <ion-button fill="outline" (click)="location.startTracking()" [disabled]="location.busy()" data-testid="start-tracking"><ion-icon name="walk-outline" slot="start" />Iniciar rastreo</ion-button>
+          } @else {
+            <ion-button fill="outline" (click)="location.stopTracking()" data-testid="stop-tracking"><ion-icon name="stop-circle-outline" slot="start" />Detener rastreo</ion-button>
+          }
+        </div>
+        <div class="gps-state" role="status" aria-live="polite" [class.is-tracking]="location.watching()" data-testid="location-status">
+          <span>{{ location.watching() ? 'Rastreo activo' : location.fix() ? 'Última lectura del dispositivo' : 'Aún no se ha obtenido una ubicación' }}</span>
+          <strong data-testid="location-updates">{{ location.updates() }} {{ location.updates() === 1 ? 'lectura' : 'lecturas' }}</strong>
+        </div>
+        @if (location.permission() === 'approximate') { <p class="location-note">Android está compartiendo una ubicación aproximada. Puedes permitir la ubicación precisa desde los ajustes de PideRD.</p> }
+        @if (location.error(); as error) {
+          <div class="location-error" role="alert" data-testid="location-error">
+            <ion-icon name="alert-circle-outline" aria-hidden="true" />
+            <div><strong>No se pudo obtener la ubicación</strong><p>{{ error.message }}</p>
+              @if (android && (error.kind === 'permission' || error.kind === 'disabled')) { <ion-button fill="clear" size="small" (click)="openSettings()" data-testid="location-settings">{{ error.kind === 'permission' ? 'Abrir permisos de PideRD' : 'Abrir ajustes de ubicación' }}</ion-button> }
+            </div>
+          </div>
+        }
+        @if (settingsError()) { <p role="alert" class="field-error">{{ settingsError() }}</p> }
+        @if (location.fix(); as fix) {
+          <dl class="coordinate-grid" data-testid="coordinates">
+            <div><dt>Latitud</dt><dd data-testid="latitude">{{ coordinate(fix.latitude) }}</dd></div>
+            <div><dt>Longitud</dt><dd data-testid="longitude">{{ coordinate(fix.longitude) }}</dd></div>
+            <div><dt>Precisión estimada</dt><dd data-testid="accuracy">{{ meters(fix.accuracy) }}</dd></div>
+            <div><dt>Hora de lectura</dt><dd data-testid="fix-time">{{ time(fix.timestamp) }}</dd></div>
+          </dl>
+          @if (location.error()) { <p class="location-note">Estos datos corresponden a la última lectura recibida, no a una nueva ubicación.</p> }
+        }
+      </ion-card-content>
+    </ion-card>
+
+    <ion-segment [value]="tab()" (ionChange)="setTab($event.detail.value)" aria-label="Secciones de ubicación">
+      <ion-segment-button value="map" data-testid="tab-map"><ion-label>Mapa</ion-label></ion-segment-button>
+      <ion-segment-button value="zone" data-testid="tab-zone"><ion-label>Zona</ion-label></ion-segment-button>
+      <ion-segment-button value="sensor" data-testid="tab-sensor"><ion-label>Sensor</ion-label></ion-segment-button>
+    </ion-segment>
+
+    @if (tab() !== 'sensor') {
+      @if (tab() === 'zone') {
+        <ion-card class="zone-controls">
+          <ion-card-content>
+            <span class="eyebrow">PUNTO DE RECOGIDA DE PRUEBA</span>
+            <h2>Define tu zona.</h2>
+            <p>Elige un punto y un radio. La distancia a tu ubicación se calcula con Haversine.</p>
+            <ion-input label="Radio de la zona (metros)" labelPlacement="stacked" fill="outline" type="number" inputmode="numeric" min="10" max="2000" [value]="radiusDraft()" (ionInput)="radiusDraft.set($event.detail.value || '')" data-testid="zone-radius" />
+            @if (!validRadius()) { <p role="alert" class="field-error">Escribe un radio entre 10 y 2000 metros.</p> }
+            <div class="zone-actions">
+              <ion-button (click)="setZoneHere()" [disabled]="!location.fix() || !validRadius()" data-testid="zone-here">Fijar punto aquí</ion-button>
+              <ion-button fill="outline" (click)="choosingZone.set(!choosingZone())" [disabled]="!location.fix() || !validRadius()" [attr.aria-pressed]="choosingZone()" data-testid="zone-pick">{{ choosingZone() ? 'Cancelar selección' : 'Elegir punto en el mapa' }}</ion-button>
+              @if (location.zone()) { <ion-button fill="clear" (click)="applyRadius()" [disabled]="!validRadius()" data-testid="apply-radius">Aplicar radio</ion-button> }
+            </div>
+            @if (choosingZone()) { <p class="zone-pick-note" role="status">Toca el mapa para fijar el punto de recogida.</p> }
+            @if (zoneNote()) { <p role="status" class="location-note">{{ zoneNote() }}</p> }
+            @if (location.zoneResult(); as result) {
+              <div class="zone-result" [class.outside-zone]="!result.inside" role="status" data-testid="zone-result">
+                <strong data-testid="zone-state">{{ result.inside ? 'Dentro del radio' : 'Fuera del radio' }}</strong>
+                <span>Distancia al punto: <b data-testid="zone-distance">{{ meters(result.distanceMeters) }}</b></span>
+                <span>Radio definido: {{ meters(location.zone()!.radiusMeters) }}</span>
+              </div>
+              @if (result.uncertain) { <p class="location-note">La precisión de la lectura alcanza el límite de la zona. Comprueba el resultado en un lugar con mejor señal.</p> }
+              <ion-button fill="clear" size="small" (click)="clearZone()">Quitar zona</ion-button>
+            }
+          </ion-card-content>
+        </ion-card>
+      }
+      <section class="map-section" aria-label="Mapa interactivo">
+        <div class="section-heading"><h2>{{ tab() === 'zone' ? 'Zona y ubicación' : 'Tu posición en el mapa' }}</h2><span>Leaflet y OpenStreetMap</span></div>
+        <app-location-map [position]="location.fix()" [zone]="location.zone()" [active]="active() && tab() !== 'sensor'" [selectingZone]="choosingZone()" (zonePicked)="selectZonePoint($event)" />
+      </section>
+      @if (tab() === 'map' && location.history().length) {
+        <details class="location-history" data-testid="location-history">
+          <summary>Últimas lecturas del dispositivo</summary>
+          <ul>
+            @for (fix of location.history().slice(-5).reverse(); track $index) {
+              <li><time>{{ time(fix.timestamp) }}</time><span>{{ coordinate(fix.latitude) }}, {{ coordinate(fix.longitude) }}</span><span>Precisión: {{ meters(fix.accuracy) }}</span></li>
+            }
+          </ul>
+        </details>
+      }
+    } @else {
+      <ion-card class="motion-card">
+        <ion-card-content>
+          <span class="eyebrow">ACELERÓMETRO</span>
+          <h2>Movimiento del teléfono.</h2>
+          <p>Activa la lectura y mueve suavemente el teléfono para observar sus ejes.</p>
+          @if (!motion.active()) {
+            <ion-button expand="block" (click)="motion.start()" [disabled]="motion.busy()" data-testid="start-motion"><ion-icon name="pulse-outline" slot="start" />Activar sensor</ion-button>
+          } @else {
+            <ion-button expand="block" fill="outline" (click)="motion.stop()" data-testid="stop-motion">Detener sensor</ion-button>
+          }
+          <p role="status" data-testid="motion-status">{{ motion.status() }}</p>
+          @if (motion.error()) { <p role="alert" class="field-error" data-testid="motion-error">{{ motion.error() }}</p> }
+          @if (motion.reading(); as reading) {
+            <h3 class="sensor-label">Aceleración con gravedad (m/s²)</h3>
+            <dl class="motion-values" data-testid="motion-values">
+              <div><dt>Eje X</dt><dd data-testid="motion-x">{{ decimal(reading.x) }}</dd></div>
+              <div><dt>Eje Y</dt><dd data-testid="motion-y">{{ decimal(reading.y) }}</dd></div>
+              <div><dt>Eje Z</dt><dd data-testid="motion-z">{{ decimal(reading.z) }}</dd></div>
+            </dl>
+            <p class="motion-magnitude">Magnitud: <strong>{{ decimal(reading.magnitude) }} m/s²</strong></p>
+            <p class="location-note">{{ motion.samples() }} muestras recibidas · última lectura {{ time(reading.timestamp) }}</p>
+            @if (!motion.active()) { <p class="location-note">La lectura está detenida. Se conserva el último valor recibido.</p> }
+          } @else { <p class="empty-sensor">Los valores aparecerán cuando el dispositivo envíe una lectura.</p> }
+        </ion-card-content>
+      </ion-card>
+    }
+    <p class="location-footnote">La ubicación y los sensores se leen mientras usas esta pantalla. El rastreo se detiene al salir de ella o al dejar la aplicación.</p>
+  </main>
+</ion-content>

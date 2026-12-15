@@ -1,4 +1,4 @@
-# PideRD — Unidad V
+# PideRD — Unidad VI
 
 Proyecto grupal de Programación de Dispositivos Móviles, UAPA.
 
@@ -6,24 +6,25 @@ Proyecto grupal de Programación de Dispositivos Móviles, UAPA.
 - Ramón Antonio Hernández Contreras, 100071820.
 - Yohangel Ariel Jiménez Rodríguez, 100075876.
 
-La aplicación permite elegir un restaurante, preparar un carrito y compartir su resumen con otro teléfono Android por Bluetooth clásico. El segundo teléfono guarda el resumen y confirma la recepción. El intercambio no realiza cobros ni envía una compra real al restaurante.
+Continuamos la aplicación de pedidos de comida con una sección de ubicación y entrega. Permite obtener la posición del teléfono, verla en un mapa, recibir lecturas continuas, comparar la distancia a una zona de recogida y consultar el acelerómetro.
 
-## Probar con dos teléfonos
+## Instalar y probar
 
-1. Instalar la APK 1.2.0 en ambos Android. Puede actualizar la versión anterior de PideRD.
-2. Activar Bluetooth y vincular los teléfonos desde los ajustes de Android. Confirmar el código de vinculación en ambos.
-3. Abrir PideRD en el receptor: menú → Compartir pedido → Recibir → Recibir un pedido. Autorizar el acceso a dispositivos cercanos si se solicita.
-4. En el emisor, agregar productos al carrito. Abrir Compartir por Bluetooth, pulsar Actualizar lista y seleccionar el nombre del receptor. Autorizar el permiso si se solicita.
-5. Pulsar Enviar pedido. Mantener ambas apps abiertas y los teléfonos cerca.
-6. Comprobar el pedido en Pedidos recibidos del receptor y la confirmación de guardado en el emisor. Cerrar y abrir el receptor para revisar que el resumen permanece.
+Instalar la APK de Unidad VI, versión 1.3.0, en un Android físico con servicios de ubicación y acelerómetro. Puede actualizar PideRD 1.2.0. Abrir el menú **Ubicación y entrega**.
 
-La espera inicial del receptor termina a los dos minutos. Si se agota, pulsar Recibir un pedido otra vez. No se necesita Internet, router ni servidor en la computadora para esta función. Otros dispositivos vinculados, como audífonos, pueden aparecer en la lista; elegir el otro teléfono con PideRD abierto.
+1. Activar la ubicación del teléfono. Pulsar **Obtener ubicación** y conceder permiso de ubicación precisa mientras se usa la app. Revisar latitud, longitud, precisión y hora de la lectura.
+2. Abrir **Mapa** y comprobar el marcador. Desplazar y acercar el mapa; usar **Recentrar** para volver al teléfono. Las teselas de OpenStreetMap necesitan Internet.
+3. Pulsar **Iniciar rastreo**, esperar nuevas lecturas y comprobar contador, hora y posición. **Detener rastreo** libera la suscripción. Al cambiar de pantalla o dejar la app, se suspende el seguimiento.
+4. Abrir **Zona**, indicar un radio entre 10 y 2000 metros y pulsar **Fijar punto aquí** con una ubicación reciente. La distancia al centro se calcula con Haversine. El resultado indica dentro o fuera del radio y avisa si la precisión alcanza el límite.
+5. Para configurar otro centro, pulsar **Elegir punto en el mapa** y tocar el lugar de prueba. Esto modifica la zona de referencia, no las coordenadas del teléfono. Al grabarlo, explicar que se reconfigura el centro; no presentarlo como un desplazamiento físico.
+6. Abrir **Sensor**, pulsar **Activar sensor** y mover suavemente el teléfono. Se muestran X, Y, Z y magnitud de aceleración **con gravedad**, en m/s². Pulsar **Detener sensor** al terminar.
+7. Comprobar errores reales: apagar ubicación y solicitar una posición; denegar el permiso de PideRD desde Android y volver a solicitarla. Los botones del error permiten abrir los ajustes correspondientes. Restaurar los ajustes para continuar la prueba.
 
-Si el permiso fue rechazado permanentemente, habilitar Dispositivos cercanos en Ajustes de Android → Aplicaciones → PideRD → Permisos. Si falta el receptor o se interrumpe la conexión, la app informa el error y no confirma la entrega. Revisar el historial del receptor antes de reintentar. Los reintentos del mismo carrito durante la sesión conservan el identificador y no duplican la entrada. Al cambiar o vaciar el carrito comienza otro resumen; tras cerrar la app se crea una nueva sesión de envío.
+La app conserva la última lectura en memoria y muestra su hora; si la siguiente solicitud falla, aclara que no se trata de una posición nueva. El seguimiento y el sensor no se reanudan automáticamente al volver de los ajustes. No se guardan ni se envían las coordenadas al servidor de pedidos.
 
 ## Desarrollo
 
-Requisitos: Node.js 24.15 o superior de la rama 24, npm, JDK 21 y Android SDK 36. El proyecto usa Ionic, Angular y Capacitor 8. El plugin Bluetooth está en `android/app/src/main/java/com/piderd/app/PideRDBluetoothPlugin.java` y se registra en MainActivity.
+Requisitos: Node.js 24.15 o superior de la rama 24, npm, JDK 21 y Android SDK 36 para generar la APK. Se mantienen Ionic, Angular y Capacitor 8.
 
 ```sh
 npm ci
@@ -34,28 +35,46 @@ npx cap sync android
 npx cap open android
 ```
 
-En Android Studio se puede compilar e instalar la aplicación. El navegador permite revisar las pantallas; no realiza el intercambio Bluetooth clásico. El SDK se configura en el entorno local o en `android/local.properties`, archivo que no se distribuye.
+El servidor de desarrollo abre el puerto 8106. En localhost se puede revisar la implementación web con los permisos del navegador. La entrega se verifica en un teléfono físico; las pruebas automatizadas con fixtures no se presentan como evidencia del GPS o del acelerómetro del móvil.
 
-## Comunicación y guardado
+El proyecto Android incluye sus fuentes y Gradle Wrapper. Configurar el SDK en Android Studio o en `android/local.properties`, que no se distribuye. La primera compilación necesita descargar las dependencias de Gradle/Maven.
 
-El enlace usa sockets RFCOMM seguros y un servicio propio, con dispositivos previamente vinculados. En Android 12 o superior se solicita BLUETOOTH_CONNECT; no se realiza descubrimiento desde la aplicación ni se solicitan ubicación, escaneo o anuncios Bluetooth.
+## Organización
 
-Cada mensaje tiene una longitud limitada, versión e identificador. El receptor valida productos, cantidades y totales, guarda en Ionic Storage y después envía el ACK. Se rechazan identificadores con contenido diferente. Los sockets se cierran al cancelar, al salir de la pantalla, al dejar la aplicación o al vencer el tiempo de espera. Se comparte restaurante, productos, modalidad y total; la dirección no se incluye.
+- `src/app/pages/location.page.*`: interfaz de ubicación, rastreo, zona y sensor.
+- `src/app/core/location.service.ts`: plugin oficial de geolocalización, permisos, errores, suscripción y limpieza.
+- `src/app/core/location-utils.ts`: validación de lecturas y distancia Haversine.
+- `src/app/components/location-map.component.ts`: mapa Leaflet, marcador, precisión y zona.
+- `src/app/core/motion.service.ts`: lecturas reales del acelerómetro mediante `@capacitor/motion`.
+- `android/app/src/main/java/com/piderd/app/PideRDLocationSettingsPlugin.java`: apertura de ajustes de ubicación y permisos por una acción del usuario.
 
-El historial Bluetooth se almacena separado de los pedidos pendientes del servidor de la práctica anterior. Recibir un resumen no lo marca como sincronizado con ese servidor.
+Los fixtures de coordenadas y eventos de los archivos `*.spec.ts` son datos de pruebas. La aplicación usa `Geolocation.getCurrentPosition()`, `Geolocation.watchPosition()` y eventos reales de Motion, sin un modo de GPS simulado.
 
-## Verificación
+## Permisos y funcionamiento
 
-Se comprobaron la compilación de la interfaz, 41 pruebas automatizadas y el diseño en navegador. Las pruebas revisan la validación, la persistencia, los reintentos y la confirmación posterior al guardado. La compilación de una APK y estas pruebas no sustituyen el ensayo físico con dos teléfonos.
+En Android se declaran `ACCESS_FINE_LOCATION` y `ACCESS_COARSE_LOCATION`. Se acepta la ubicación aproximada y se informa su precisión; para la demostración conviene conceder la ubicación precisa. No se solicita ubicación en segundo plano.
 
-La demostración de Unidad V debe grabarse con dos Android y durar como máximo tres minutos. El nuevo enlace se agrega al Word grupal después de comprobar la recepción real. No se reutiliza el video de la unidad anterior.
+El rastreo funciona mientras la pantalla y la app están activas. Se limpian los watchers y listeners al detener, salir o poner la app en segundo plano. Si se interrumpe un watcher nativo, se informa el error y se ofrece un nuevo intento.
 
-## Funciones de la práctica anterior
+El mapa usa Leaflet 1.9.4 y teselas de OpenStreetMap por HTTPS, con atribución visible. La precisión se dibuja como un círculo. El punto de recogida es configurable para la práctica y no representa la dirección de un restaurante real.
 
-Se conservan el detector de red y los pedidos locales con sincronización HTTP. Para usarlos se mantiene `npm run server:lan`; en un teléfono físico debe configurarse la IP local vigente de la computadora. Este servidor es independiente de Bluetooth y no es necesario para la demostración de Unidad V.
+El geofencing se calcula en la aplicación: distancia entre la lectura real y el centro de la zona, comparada con su radio. Es un cálculo en primer plano; no se instala un servicio de geofencing en segundo plano.
 
-## Consulta técnica
+La lectura del acelerómetro incluye gravedad. Por eso, al mantener quieto el teléfono, los valores dependen de su orientación. Si no llegan eventos durante diez segundos, se retiran los listeners y se informa que no se recibieron lecturas.
 
-- [Bluetooth en Android](https://developer.android.com/develop/connectivity/bluetooth?hl=es-419).
-- [Permisos de Bluetooth](https://developer.android.com/develop/connectivity/bluetooth/bt-permissions?hl=es-419).
-- [Conectar dispositivos Bluetooth](https://developer.android.com/develop/connectivity/bluetooth/connect-bluetooth-devices?hl=es-419).
+## Entrega académica
+
+La consigna de Unidad VI exige código completo en ZIP, repositorio GitHub accesible, al menos seis capturas reales y un video nuevo de dos a tres minutos. El informe Word o PDF lleva portada con RA4 y NRC 1191, proceso de desarrollo, capturas y enlaces.
+
+Antes de entregar, instalar la APK en un Android, comprobar las funciones y completar las evidencias del informe. No reutilizar el video Bluetooth ni las capturas de la unidad anterior. Las imágenes privadas de las pruebas se incorporan al informe del equipo, no al repositorio público.
+
+## Funciones anteriores
+
+Se conservan restaurantes, menú, carrito, pedidos locales y envío de resúmenes por Bluetooth de las unidades anteriores. El servidor HTTP de pedidos se inicia con `npm run server:lan` para esa práctica. La sección de localización y sensores no depende de ese servidor.
+
+## Fuentes técnicas
+
+- [Geolocation de Capacitor 8](https://capacitorjs.com/docs/v8/apis/geolocation).
+- [Motion de Capacitor 8](https://capacitorjs.com/docs/v8/apis/motion).
+- [Leaflet 1.9.4](https://leafletjs.com/reference-1.9.4.html).
+- [Política de teselas de OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/).
